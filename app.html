@@ -1,0 +1,1266 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Eco-Vision - THCS Nguyễn Trãi</title>
+  <link rel="icon" href="data:,">
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js"></script>
+  <script
+    src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs-backend-webgl@4.20.0/dist/tf-backend-webgl.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8.5/dist/teachablemachine-image.min.js"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap');
+
+    :root {
+      --green-dark: #1b5e20;
+      --green-mid: #2e7d32;
+      --green-light: #4caf50;
+      --bg-home: linear-gradient(180deg, #ffffff 0%, #dcedc8 100%);
+      --bg-scan: linear-gradient(180deg, #e8f5e9 0%, #a5d6a7 100%);
+      --btn-grad: linear-gradient(135deg, #1b5e20 0%, #4caf50 100%);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Nunito', sans-serif;
+      background: radial-gradient(ellipse at center, #c8e6c9 0%, #81c784 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+
+    .phone {
+      width: 375px;
+      height: 750px;
+      border-radius: 45px;
+      border: 10px solid #222;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.4), inset 0 0 0 2px #555;
+      background: white;
+    }
+
+    .phone::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 120px;
+      height: 28px;
+      background: #222;
+      border-radius: 0 0 18px 18px;
+      z-index: 999;
+    }
+
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .screen.active {
+      display: flex;
+    }
+
+    /* --- TRANG CHỦ --- */
+    #home-screen {
+      background: var(--bg-home);
+      padding-top: 50px;
+    }
+
+    .leaf {
+      position: absolute;
+      background-size: contain;
+      background-repeat: no-repeat;
+      z-index: 1;
+      opacity: 0.5;
+      animation: sway 4s ease-in-out infinite alternate;
+      background-image: url('https://cdn-icons-png.flaticon.com/512/892/892926.png');
+    }
+
+    @keyframes sway {
+      from {
+        transform: rotate(-5deg) translateY(0);
+      }
+
+      to {
+        transform: rotate(10deg) translateY(10px);
+      }
+    }
+
+    .leaf-tl {
+      width: 110px;
+      height: 110px;
+      top: -15px;
+      left: -25px;
+      transform: rotate(110deg);
+    }
+
+    .leaf-tr {
+      width: 65px;
+      height: 65px;
+      top: 55px;
+      right: -15px;
+      transform: rotate(-20deg);
+      animation-delay: 1s;
+    }
+
+    .leaf-ml {
+      width: 150px;
+      height: 150px;
+      top: 340px;
+      left: -55px;
+      opacity: .3;
+      transform: rotate(45deg);
+      animation-delay: 2s;
+    }
+
+    .leaf-br {
+      width: 135px;
+      height: 135px;
+      bottom: -30px;
+      right: -40px;
+      transform: rotate(-40deg);
+      animation-delay: 1.5s;
+    }
+
+    .school-name {
+      font-size: 13px;
+      font-weight: 900;
+      color: var(--green-dark);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      z-index: 5;
+    }
+
+    .app-title {
+      font-size: 46px;
+      font-weight: 900;
+      color: var(--green-mid);
+      margin: 4px 0;
+      z-index: 5;
+      text-shadow: 2px 4px 10px rgba(46, 125, 50, 0.2);
+    }
+
+    .slogan {
+      font-style: italic;
+      font-size: 13px;
+      color: #555;
+      margin-bottom: 10px;
+      z-index: 5;
+    }
+
+    .earth-img {
+      width: 175px;
+      z-index: 5;
+      filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.15));
+      animation: float 3s ease-in-out infinite alternate;
+    }
+
+    @keyframes float {
+      from {
+        transform: translateY(0);
+      }
+
+      to {
+        transform: translateY(-8px);
+      }
+    }
+
+    .btn-scan-main {
+      background: var(--btn-grad);
+      color: white;
+      border: none;
+      padding: 14px 38px;
+      border-radius: 50px;
+      font-size: 19px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      z-index: 5;
+      margin-top: 15px;
+      box-shadow: 0 8px 20px rgba(46, 125, 50, 0.35);
+      font-family: 'Nunito', sans-serif;
+      transition: 0.2s;
+    }
+
+    .btn-scan-main:active {
+      transform: scale(0.96);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+    }
+
+    .info-card {
+      background: rgba(255, 255, 255, 0.85);
+      border: 2px dashed #4caf50;
+      border-radius: 22px;
+      padding: 13px 22px;
+      width: 78%;
+      text-align: center;
+      margin-top: 18px;
+      color: #333;
+      font-size: 14px;
+      z-index: 5;
+    }
+
+    .categories {
+      display: flex;
+      gap: 12px;
+      margin: 16px 0;
+      z-index: 5;
+    }
+
+    .cat-item {
+      background: white;
+      padding: 10px;
+      border-radius: 18px;
+      width: 82px;
+      text-align: center;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    .cat-item img {
+      width: 44px;
+      height: 44px;
+      object-fit: contain;
+      margin: 0 auto 5px;
+      display: block;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 0;
+      border-radius: 8px;
+      display: block;
+    }
+
+    .badge-nhua {
+      background: #ffebee;
+      color: #c62828;
+    }
+
+    .badge-lon {
+      background: #fff8e1;
+      color: #f57f17;
+    }
+
+    .badge-giay {
+      background: #e8f5e9;
+      color: #2e7d32;
+    }
+
+    .bottom-nav {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      background: white;
+      display: flex;
+      justify-content: space-around;
+      padding: 12px 0 22px;
+      border-top: 1px solid #eee;
+      z-index: 5;
+    }
+
+    .nav-link {
+      color: #9e9e9e;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .nav-icon {
+      font-size: 22px;
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    /* --- TRANG QUÉT --- */
+    #scan-screen {
+      background: var(--bg-scan);
+    }
+
+    .header-scan {
+      width: 90%;
+      padding: 45px 0 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--green-dark);
+      z-index: 10;
+      font-weight: 900;
+    }
+
+    .back-btn {
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    .camera-wrapper {
+      width: 320px;
+      height: 370px;
+      background: #111;
+      border-radius: 28px;
+      overflow: hidden;
+      border: 3px solid rgba(255, 255, 255, 0.5);
+      box-shadow: 0 15px 40px rgba(0, 0, 0, 0.25);
+      position: relative;
+      z-index: 2;
+    }
+
+    #video-live {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    #capture-canvas {
+      display: none;
+    }
+
+    .laser {
+      position: absolute;
+      width: 90%;
+      height: 3px;
+      background: #ff1744;
+      left: 5%;
+      box-shadow: 0 0 12px #ff1744;
+      animation: scanAnim 2.5s infinite ease-in-out;
+      z-index: 5;
+    }
+
+    @keyframes scanAnim {
+      0% {
+        top: 8%;
+      }
+
+      100% {
+        top: 88%;
+      }
+    }
+
+    .scan-hint {
+      font-weight: 700;
+      color: var(--green-dark);
+      margin: 14px 0 4px;
+      font-size: 18px;
+      z-index: 5;
+    }
+
+    #result-text {
+      font-weight: 800;
+      font-size: 14px;
+      color: var(--green-dark);
+      margin: 6px 20px;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.9);
+      border-radius: 14px;
+      padding: 12px;
+      width: 85%;
+      display: none;
+      z-index: 5;
+    }
+
+    .btn-capture {
+      margin-top: 15px;
+      padding: 14px 55px;
+      border: none;
+      border-radius: 50px;
+      background: var(--btn-grad);
+      color: white;
+      font-size: 22px;
+      font-weight: 900;
+      letter-spacing: 3px;
+      cursor: pointer;
+      box-shadow: 0 10px 25px rgba(46, 125, 50, 0.4);
+      z-index: 10;
+      font-family: 'Nunito', sans-serif;
+      transition: 0.2s;
+    }
+
+    .btn-capture:active {
+      transform: translateY(2px);
+      box-shadow: 0 5px 10px rgba(0, 0, 0, 0.2);
+    }
+
+    #toast {
+      position: absolute;
+      bottom: 80px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0, 0, 0, 0.8);
+      color: white;
+      padding: 10px 20px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 700;
+      z-index: 999;
+      display: none;
+      white-space: nowrap;
+    }
+
+    /* --- HIỆU ỨNG LOADING (ĐANG QUÉT) --- */
+    #loading-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(255, 255, 255, 0.85);
+      z-index: 50;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .spinner {
+      width: 50px;
+      height: 50px;
+      border: 6px solid #e2e8f0;
+      border-top: 6px solid var(--green-mid);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-bottom: 15px;
+    }
+
+    @keyframes spin {
+      0% {
+        transform: rotate(0deg);
+      }
+
+      100% {
+        transform: rotate(360deg);
+      }
+    }
+
+    .loading-text {
+      font-weight: 900;
+      color: var(--green-mid);
+      font-size: 16px;
+      letter-spacing: 1px;
+    }
+
+    /* --- TRANG KẾT QUẢ --- */
+    #result-screen {
+      background: #f4fdf8;
+      padding-top: 10px;
+    }
+
+    .res-header {
+      width: 90%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 800;
+      color: var(--green-dark);
+      margin-bottom: 8px;
+      font-size: 18px;
+      z-index: 5;
+    }
+    .res-confidence{
+    margin: 12px 20px 10px;
+    font-size: 16px;
+    font-weight: 700;
+    color: #4b5563;
+}
+
+    .res-back {
+      cursor: pointer;
+      color: var(--green-dark);
+      font-size: 16px;
+    }
+
+    .res-card {
+      background: white;
+      width: 85%;
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+      margin-bottom: 15px;
+      position: relative;
+      z-index: 5;
+      border: 1px solid #e0f2f1;
+    }
+
+    .res-title {
+      font-size: 24px;
+      font-weight: 900;
+      color: #1f2937;
+      margin: 0 0 10px 0;
+    }
+
+    .res-badge {
+      display: inline-block;
+      padding: 6px 18px;
+      border-radius: 20px;
+      font-weight: 900;
+      color: white;
+      margin-bottom: 25px;
+      font-size: 14px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+    }
+
+    .badge-cao {
+      background: #ef4444;
+    }
+
+    /* Đỏ */
+    .badge-tb {
+      background: #f59e0b;
+    }
+
+    /* Vàng */
+    .badge-thap {
+      background: #10b981;
+    }
+
+    /* Xanh */
+
+   .res-confidence {
+    margin: 15px auto 10px;
+    width: fit-content;            
+    padding: 6px 16px;             
+    background-color: #f0fdf4;     
+    border: 1px dashed #16a34a;    
+    border-radius: 20px;           
+    font-size: 14px;
+    font-weight: 700;              
+    color: #166534;               
+}
+
+    .scale-indicator {
+      position: absolute;
+      top: -6px;
+      width: 4px;
+      height: 26px;
+      background: #1f2937;
+      border-radius: 2px;
+      transition: left 0.5s ease;
+    }
+
+    
+    .res-tip-title {
+      font-size: 17px;
+      font-weight: 900;
+      color: var(--green-dark);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .res-tip-text {
+      font-size: 15px;
+      color: #374151;
+      line-height: 1.5;
+      font-weight: 700;
+    }
+
+    /* Nút hành động */
+    .res-actions {
+      display: flex;
+      gap: 4px;
+      width: 85%;
+      margin-top: 5px;
+      z-index: 5;
+    }
+
+    .btn-res {
+      flex: 1;
+      padding: 8px 0;
+      border: none;
+      border-radius: 25px;
+      font-weight: 900;
+      font-size: 13px;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      font-family: 'Nunito', sans-serif;
+    }
+
+    .btn-res-scan {
+      background: #0f766e;
+      color: white;
+      box-shadow: 0 6px 15px rgba(15, 118, 110, 0.3);
+    }
+
+    .btn-res-detail {
+      background: #fef08a;
+      color: #854d0e;
+      box-shadow: 0 6px 15px rgba(254, 240, 138, 0.5);
+    }
+  </style>
+
+</head>
+
+<body>
+
+  <div class="phone">
+
+    <div id="home-screen" class="screen active">
+      <div class="leaf leaf-tl"></div>
+      <div class="leaf leaf-tr"></div>
+      <div class="leaf leaf-ml"></div>
+      <div class="leaf leaf-br"></div>
+
+      <div class="school-name">THCS Nguyễn Trãi</div>
+      <h1 class="app-title">ECO-VISION</h1>
+      <div class="slogan">"Quét để hiểu – Sống xanh hơn"</div>
+
+      <img src="https://cdn-icons-png.flaticon.com/512/826/826070.png" class="earth-img" alt="Earth">
+
+      <button class="btn-scan-main" onclick="goToScan()">
+        <span>📷</span> BẮT ĐẦU QUÉT
+      </button>
+
+      <div class="info-card">
+        Ứng dụng giúp bạn nhận biết<br>
+        <strong>lượng CO₂</strong> của sản phẩm 🌿
+      </div>
+
+      <div class="categories">
+        <div class="cat-item">
+          <img src="https://cdn-icons-png.flaticon.com/512/1047/1047503.png" alt="Cao">
+          <span class="badge badge-nhua">Cao</span>
+        </div>
+        <div class="cat-item">
+          <img src="https://cdn-icons-png.flaticon.com/512/2722/2722512.png" alt="Trung Bình">
+          <span class="badge badge-lon">Trung bình</span>
+        </div>
+        <div class="cat-item">
+          <img src="https://cdn-icons-png.flaticon.com/512/679/679821.png" alt="Thấp">
+          <span class="badge badge-giay">Thấp</span>
+        </div>
+      </div>
+
+    </div>
+
+    <div id="scan-screen" class="screen">
+      <div id="loading-overlay">
+        <div class="spinner"></div>
+        <div class="loading-text">ĐANG QUÉT... 🌿</div>
+      </div>
+
+      <div class="header-scan">
+        <div class="back-btn" onclick="goHome()">❮ Quay lại</div>
+        <div class="header-title">Quét Sản Phẩm</div>
+        <div style="font-size: 20px;">🌿</div>
+      </div>
+
+      <div class="camera-wrapper">
+        <video id="video-live" autoplay playsinline muted></video>
+        <div class="laser"></div>
+      </div>
+
+      <canvas id="capture-canvas" width="224" height="224"></canvas>
+
+      <p class="scantext-tip" style="font-size: 13px; color: #d84315; font-weight: bold; text-align: center; margin: 15px auto; padding: 6px 12px; width: 80%; background-color: #fff3e0; border-radius: 8px; border: 1px dashed #ffb74d; animation: pulseEffect 2s infinite ease-in-out;">
+    💡 Đặt sản phẩm nơi đủ sáng, nền trắng để AI nhận diện chính xác nhất!
+      </p>
+      <div id="result-text"></div>
+
+      <button class="btn-capture" onclick="predict()">QUÉT 📷</button>
+      <div id="toast"></div>
+    </div>
+
+    <div id="result-screen" class="screen">
+      <div class="leaf leaf-tl"></div>
+      <div class="leaf leaf-tr"></div>
+
+      <div class="res-header">
+        <div class="res-back" onclick="goToScan()">❮ Kết quả </div>
+        <div>⭐</div>
+      </div>
+
+      <div class="res-card">
+        <h2 class="res-title" id="res-name">Tên sản phẩm</h2>
+        <div class="res-badge" id="res-badge">Carbon: Đang xử lý</div>
+        <div id="res-confidence" class="res-confidence"> Độ chính xác AI: 0% </div>
+       
+
+        
+        
+      </div>
+
+      <div class="res-card">
+        <div class="res-tip-title">🌿 Thông điệp xanh:</div>
+        <div class="res-tip-text" id="res-tip">Lời khuyên sẽ hiển thị ở đây...</div>
+      </div>
+
+     <div class="res-actions">
+        <button class="btn-res btn-res-scan" onclick="goToScan()">📷 Quét lại</button>
+        <button class="btn-res btn-res-scan" onclick="window.location.href='index.html'">🏠 Trang chủ</button>
+    </div>
+
+    <div id="report-error-box" style="margin: 20px 0 10px 0; padding: 15px; background: #fff3e0; border-radius: 16px; border: 1px solid #ffe0b2; box-shadow: 0 4px 10px rgba(0,0,0,0.05);">
+        <div style="font-size: 10 px; color: #d84315; font-weight: bold; text-align: center; margin-bottom: 12px; letter-spacing: 0.5px;">
+            🔍 Nếu kết quả chưa chính xác (dưới 50%). Đừng lo lắng, các sản phẩm ngoài thị trường luôn đa dạng. AI cần thêm hình ảnh để thông minh hơn. Hãy gửi ảnh để cùng xây dựng dữ liệu AI bạn nhé!
+        </div>
+        <button id="btn-submit-report" onclick="window.open('https://forms.gle/vXkgT2shPWJYTQsE7', '_blank')" style="width: 100%; background: linear-gradient(135deg, #ff9800, #f57c00); color: white; border: none; padding: 12px; border-radius: 25px; font-weight: 900; font-size: 13px; cursor: pointer; box-shadow: 0 3px 6px rgba(245,124,0,0.3);"> 📤 Gửi ảnh
+        </button>
+    </div>
+
+    <canvas id="hidden-canvas" style="display: none;"></canvas>
+    
+
+    <canvas id="hidden-canvas" style="display: none;"></canvas>
+
+  </div>
+      </div> 
+    </div>
+
+  </div>
+  <script>
+    // Google Sheet API. Use the same URL as in index.html:
+    const ECO_API = "https://script.google.com/macros/s/AKfycbxcTYYdJxzVI5k1n8vVeX8IAJg3aUKsfLkIosTwBRecKUtMKA_VXJ0vxu6j0xAZ9IJ-/exec";
+
+    async function apiPost(payload) {
+      if (!ECO_API || ECO_API.indexOf("PASTE_") !== -1) return null;
+      try {
+        const res = await fetch(ECO_API, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        });
+        return await res.json();
+      } catch (e) { console.warn(e); return null; }
+    }
+
+    const MODEL_URL = "https://teachablemachine.withgoogle.com/models/qePPB6ZMw/";
+
+    const ecoData = {
+ "Hop_xop": {
+    "ten": "Hộp xốp",
+    "level": "CAO",
+    "cssClass": "badge-cao",
+    "tip": "Hộp xốp mất hàng trăm năm để phân hủy nhưng chỉ mất vài phút để hại môi trường. Lần sau mình dùng hộp cá nhân bạn nhé!"
+  },
+  "Coc_nhua": {
+    "ten": "Cốc nhựa",
+    "level": "CAO",
+    "cssClass": "badge-cao",
+    "tip": "Một chiếc cốc nhựa chỉ dùng vài phút nhưng tồn tại hàng trăm năm trong môi trường. Hãy mang theo cốc cá nhân bằng thủy tinh hoặc inox để bảo vệ sức khỏe và giảm rác thải nhựa nhé!"
+  },
+  "Tui_xach_vai": {
+    "ten": "Túi xách vải",
+    "level": "TRUNG BÌNH",
+    "cssClass": "badge-tb",
+    "tip": "Túi vải có thể sử dụng nhiều lần, giúp giảm đáng kể lượng túi ni-lông thải ra môi trường. Một thói quen nhỏ nhưng tạo nên thay đổi lớn cho Trái Đất."
+  },
+  "Ban_chai_nhua": {
+    "ten": "Bàn chải nhựa",
+    "level": "CAO",
+    "cssClass": "badge-cao",
+    "tip": "Bàn chải nhựa giúp làm sạch răng hiệu quả và bảo vệ nướu khi sử dụng đúng cách. Phân loại đúng nơi thu gom. Khi cần thay mới, có thể cân nhắc các lựa chọn thân thiện môi trường hơn."
+  },
+  "Dep_nhua": {
+    "ten": "Dép nhựa",
+    "level": "CAO",
+    "cssClass": "badge-cao",
+    "tip": "Sản phẩm có tuổi thọ cao. Hãy giữ gìn cẩn thận để dùng được lâu nhất có thể."
+  },
+  "Dua_nhua": {
+    "ten": "Đũa nhựa",
+    "level": "CAO",
+    "cssClass": "badge-cao",
+    "tip": "Nên dùng đũa gỗ, tre sử dụng lâu dài, tốt cho sức khỏe."
+  },
+  "Chen_su": {
+    "ten": "Chén sứ",
+    "level": "TRUNG BÌNH",
+    "cssClass": "badge-tb",
+    "tip": "Sản phẩm dùng lâu dài. Hãy rửa sạch và tiếp tục sử dụng để giảm rác thải."
+  },
+  "Do_choi_tre_em_nhua": {
+    "ten": "Đồ chơi trẻ em nhựa",
+    "level": "CAO",
+    "cssClass": "badge-cao",
+    "tip": "Một món đồ chơi nhựa dùng vài tháng nhưng mất hàng trăm năm để biến mất. Chúng ta chọn đồ chơi bền vững không chỉ vì sức khỏe của bé hôm nay, mà còn để giữ cho bầu trời và mặt đất mai sau luôn xanh tươi cho chính các con"
+  },
+  "Mu_vai": {
+    "ten": "Mũ vải",
+    "level": "THẤP",
+    "cssClass": "badge-thap",
+    "tip": "Sản phẩm có độ bền cao. Hãy giặt sạch và sử dụng nhiều lần để bảo vệ môi trường."
+  },
+  "Muong_nhua": {
+    "ten": "Muỗng nhựa",
+    "level": "TRUNG BÌNH",
+    "cssClass": "badge-tb",
+    "tip": "Muỗng nhựa tiện vài phút nhưng hại trăm năm. Hãy dùng muỗng sứ/inox để giảm thiểu hạt vi nhựa vào thức ăn. Mang thìa cá nhân — Góp xanh trường học bạn nhé!"
+  },
+  "Gang_tay_cao_su": {
+    "ten": "Găng tay cao su",
+    "level": "TRUNG BÌNH",
+    "cssClass": "badge-tb",
+    "tip": "Tái sử dụng nhiều lần. Khi rách, có thể cắt nhỏ tái chế dùng làm dây thun cột đồ."
+  },
+  "Kep_sat": {
+    "ten": "Kẹp sắt",
+    "level": "TRUNG BÌNH",
+    "cssClass": "badge-tb",
+    "tip": "Giữ gìn cẩn thận, tránh để rỉ sét để có thể tái sử dụng cho nhiều năm học tiếp theo."
+  },
+  "Bang_keo_ca_nhan": {
+    "ten": "Băng keo cá nhân",
+    "level": "THẤP",
+    "cssClass": "badge-thap",
+    "tip": "Phân loại vào rác thải y tế hoặc rác vô cơ sau khi sử dụng để đảm bảo vệ sinh."
+  },
+  "Lon_nuoc_ngot_bia_nhom": {
+    "ten": "Lon nước ngọt bia nhôm",
+    "level": "CAO",
+    "cssClass": "badge-cao",
+    "tip": "Ưu tiên nước tự pha bằng bình cá nhân. Nếu dùng lon nhôm, nhớ gom riêng để tái chế bảo vệ tài nguyên môi trường bạn nhé!"
+  },
+  "Chai_thuy_tinh": {
+    "ten": "Chai thủy tinh",
+    "level": "THẤP",
+    "cssClass": "badge-thap",
+    "tip": "Thủy tinh có thể tái chế 100%, cách tốt nhất để bảo vệ sức khỏe và môi trường bền vững. Rửa sạch để tái sử dụng hoặc gom chai lọ gửi đi tái chế."
+  },
+  "Ong_hut_nhua_dung_mot_lan": {
+    "ten": "Ong hut nhua dung mot lan",
+    "level": "TRUNG BÌNH",
+    "cssClass": "badge-tb",
+    "tip": "Vị ngon sẽ trọn vẹn hơn khi không kèm rác thải nhựa. Một chiếc ống hút tre sẽ làm ly nước của bạn 'xanh' hơn hẳn đấy!"
+  },
+  "Ly_giay_dung_mot_lan": {
+    "ten": "Ly giấy dùng một lần",
+    "level": "TRUNG BÌNH",
+    "cssClass": "badge-tb",
+    "tip": "Hạn chế ly giấy dùng một lần, ưu tiên mang bình giữ nhiệt cá nhân để giảm rác thải."
+  },
+  "Gao_dong_tui_nhua": {
+    "ten": "Gạo đóng túi nhựa",
+    "level": "TRUNG BÌNH",
+    "cssClass": "badge-tb",
+    "tip": "Khi mua thực phẩm, hãy mang theo túi vải hoặc hộp đựng riêng. Giảm một chiếc túi nhựa hôm nay là giảm thêm một phần rác thải cho môi trường mai sau."
+  },
+  "Pin_tieu": {
+    "ten": "Pin tiểu",
+    "level": "CAO",
+    "cssClass": "badge-cao",
+    "tip": "Pin cũ là rác thải nguy hại, đừng vứt chung với rác thường bạn nhé. Hãy tìm điểm thu gom pin gần nhất để bảo vệ nguồn nước!"
+  },
+  "Khan_giay": {
+    "ten": "Khăn giấy",
+    "level": "THẤP",
+    "cssClass": "badge-thap",
+    "tip": "Hãy sử dụng khăn giấy hợp lý và tiết kiệm. Khi có thể, hãy thay thế bằng khăn vải để giảm lượng rác thải phát sinh mỗi ngày."
+  },
+  "Rau_cu_dong_goi_bang_mang_nhua": {
+    "ten": "Rau củ đóng gói bằng màng nhựa",
+    "level": "TRUNG BÌNH",
+    "cssClass": "badge-tb",
+    "tip": "Ưu tiên rau củ bán rời hoặc mang theo túi tái sử dụng khi mua sắm. Hành động nhỏ này giúp giảm đáng kể lượng bao bì nhựa dùng một lần."
+  },
+  "Quan_ao_tu_soi_tu_nhien_cotton_huu_co_lanh": {
+    "ten": "Quần áo từ sợi tự nhiên cotton hữu cơ",
+    "level": "THẤP",
+    "cssClass": "badge-thap",
+    "tip": "Sợi tự nhiên rất thân thiện với môi trường. Khi không còn mặc vừa, hãy đem quyên góp hoặc cắt may lại thành túi tote nhỏ, giẻ lau để giảm rác thải nhé"
+  },
+  "Mang_boc_thuc_pham": {
+    "ten": "Màng bọc thực phẩm",
+    "level": "TRUNG BÌNH",
+    "cssClass": "badge-tb",
+    "tip": "Hộp đựng thức ăn có nắp bằng thủy tinh có thể dùng lâu dài, chống chất vi nhựa"
+  },
+  "Kem_danh_rang_tuyp_nhua": {
+    "ten": "Kem đánh răng tuyp nhựa",
+    "level": "TRUNG BÌNH",
+    "cssClass": "badge-tb",
+    "tip": "Hãy ưu tiên các sản phẩm có bao bì thân thiện môi trường hoặc dễ tái chế. Mỗi thay đổi nhỏ trong sinh hoạt đều góp phần giảm rác thải nhựa."
+  },
+  "Binh_nuoc_ca_nhan_inox": {
+    "ten": "Bình nước cá nhân inox",
+    "level": "CAO",
+    "cssClass": "badge-cao",
+    "tip": "Tuyệt vời quá! Bạn đang giúp Trái Đất giảm bớt hàng trăm chai nhựa mỗi năm đấy. Tiếp tục phát huy nhé!"
+  },
+  "Day_pin_sac": {
+    "ten": "Dây pin sạc",
+    "level": "CAO",
+    "cssClass": "badge-cao",
+    "tip": "Gom vào thùng rác điện tử (E-waste) khi bị hỏng để được xử lý và tái chế đúng cách."
+  },
+  "Xa_phong_banh_khong_bao_bi_nhua": {
+    "ten": "Xà phòng bánh không bao bì nhựa",
+    "level": "THẤP",
+    "cssClass": "badge-thap",
+    "tip": "Lựa chọn tuyệt vời! Giúp giảm thiểu đáng kể rác thải từ vỏ chai nhựa."
+  },
+  "Đua_go": {
+    "ten": "Đũa gỗ",
+    "level": "THẤP",
+    "cssClass": "badge-thap",
+    "tip": "Ưu tiên dùng đũa gỗ cá nhân để dùng nhiều lần thay vì đũa gỗ dùng một lần ngoài hàng quán để bảo vệ sức khỏe của bạn và hạn chế rác thải môi trường."
+  },
+  "But_bi_nhua": {
+    "ten": "Bút bi nhựa",
+    "level": "CAO",
+    "cssClass": "badge-cao",
+    "tip": "Hạn chế dùng bút nhựa dùng một lần, ưu tiên bút có thể thay ruột hoặc bút thân thiện môi trường."
+  },
+  "But_chi_go": {
+    "ten": "Bút chì gỗ",
+    "level": "THẤP",
+    "cssClass": "badge-thap",
+    "tip": "Lựa chọn tốt! Bút chì gỗ thân thiện môi trường và dễ phân hủy hơn nhựa."
+  },
+  "Thuoc_ke_nhua": {
+    "ten": "Thước kẻ nhựa",
+    "level": "CAO",
+    "cssClass": "badge-cao",
+    "tip": "Hạn chế sử dụng thước nhựa, ưu tiên thước gỗ dùng lâu dài."
+  },
+  "Thuoc_ke_go": {
+    "ten": "Thước kẻ gỗ",
+    "level": "THẤP",
+    "cssClass": "badge-thap",
+    "tip": "thân thiện môi trường và có thể sử dụng lâu dài."
+  },
+  "Got_but_chi_nhua": {
+    "ten": "Gọt bút chì nhựa",
+    "level": "TRUNG BÌNH",
+    "cssClass": "badge-tb",
+    "tip": "Dùng loại bằng kim loại Nên chọn gọt bút chì bằng kim loại để tăng độ bền và giảm rác thải nhựa.\n"
+  },
+  "Hop_but_nhua": {
+    "ten": "Hộp bút nhựa",
+    "level": "CAO",
+    "cssClass": "badge-cao",
+    "tip": "Hạn chế hộp bút nhựa, ưu tiên hộp bút vải hoặc vật liệu tái sử dụng."
+  },
+  "Hop_but_vai": {
+    "ten": "Hộp bút vải",
+    "level": "TRUNG BÌNH",
+    "cssClass": "badge-tb",
+    "tip": "Lựa chọn tuyệt vời! Có thể giặt sạch và sử dụng lâu dài, giảm rác thải."
+  },
+  "Bang_con_nhua": {
+    "ten": "Bảng con nhựa",
+    "level": "CAO",
+    "cssClass": "badge-cao",
+    "tip": "Giữ gìn và tái sử dụng bảng để kéo dài thời gian sử dụng, giảm rác thải nhựa."
+  },
+  "Ho_dan": {
+    "ten": "Hồ dán",
+    "level": "CAO",
+    "cssClass": "badge-cao",
+    "tip": "Sử dụng lượng vừa đủ, tránh lãng phí và hạn chế phát tán nhựa ra môi trường."
+  },
+  "Balo_nhua": {
+    "ten": "Balo nhua",
+    "level": "TRUNG BÌNH",
+    "cssClass": "badge-tb",
+    "tip": "Ưu tiên balo vải hoặc vật liệu tái chế để giảm thiểu rác thải nhựa."
+  },
+  "Compa_nhua": {
+    "ten": "Compa nhựa",
+    "level": "CAO",
+    "cssClass": "badge-cao",
+    "tip": "Hạn chế compa nhựa, ưu tiên compa kim loại để sử dụng bền lâu hơn."
+  },
+  "Phan_viet_bang": {
+    "ten": "Phấn viết bảng",
+    "level": "THẤP",
+    "cssClass": "badge-thap",
+    "tip": "Lựa chọn tốt! Phấn viết bảng ít tạo rác thải nhựa hơn bút lông."
+  },
+  "Kem_que_go": {
+    "ten": "Kem que gỗ",
+    "level": "THẤP",
+    "cssClass": "badge-thap",
+    "tip": "Có thể tái sử dụng que gỗ làm đồ handmade, góp phần giảm rác thải."
+  },
+  "Khan_uot": {
+    "ten": "Khăn ướt",
+    "level": "TRUNG BÌNH",
+    "cssClass": "badge-tb",
+    "tip": "Hạn chế khăn ướt dùng một lần, ưu tiên khăn vải có thể giặt lại."
+  },
+  "Khan_tay_vai": {
+    "ten": "Khăn tay vải",
+    "level": "TRUNG BÌNH",
+    "cssClass": "badge-tb",
+    "tip": "Lựa chọn bền vững! Có thể giặt và dùng nhiều lần, giảm rác thải."
+  },
+  "Tui_vai_dung_do": {
+    "ten": "Túi vải dựng đồ",
+    "level": "TRUNG BÌNH",
+    "cssClass": "badge-tb",
+    "tip": "Mang theo túi vải khi mua sắm để thay thế hoàn toàn túi nilon."
+  },
+  "Ghe_nhua": {
+    "ten": "Ghế nhựa",
+    "level": "CAO",
+    "cssClass": "badge-cao",
+    "tip": "Sử dụng lâu dài và bảo quản tốt để giảm nhu cầu thay mới."
+  },
+  "Ao_khoac_vai": {
+    "ten": "Áo khoác vải",
+    "level": "TRUNG BÌNH",
+    "cssClass": "badge-tb",
+    "tip": "Ưu tiên chất liệu bền như cotton và sử dụng lâu dài để giảm tiêu dùng."
+  },
+  "Giay_vai": {
+    "ten": "Giấy vải",
+    "level": "TRUNG BÌNH",
+    "cssClass": "badge-tb",
+    "tip": "Vệ sinh và bảo quản định kỳ để kéo dài tuổi thọ sản phẩm."
+  },
+  "Khau_trang_y_te": {
+    "ten": "Khẩu trang y tế",
+    "level": "TRUNG BÌNH",
+    "cssClass": "badge-tb",
+    "tip": "Hạn chế dùng một lần, ưu tiên khẩu trang vải khi không cần thiết y tế.\n"
+  },
+  "Khau_trang_vai": {
+    "ten": "Khẩu trang vải",
+    "level": "TRUNG BÌNH",
+    "cssClass": "badge-tb",
+    "tip": "Có thể giặt và tái sử dụng nhiều lần, giúp giảm rác thải đáng kể."
+  },
+  "Luoc_nhua": {
+    "ten": "Lược nhựa",
+    "level": "TRUNG BÌNH",
+    "cssClass": "badge-tb",
+    "tip": "Ưu tiên lược gỗ hoặc tre để giảm sử dụng nhựa."
+  },
+  "Day_buoc_toc": {
+    "ten": "Dây buộc tóc",
+    "level": "THẤP",
+    "cssClass": "badge-thap",
+    "tip": "Giữ gìn và tái sử dụng nhiều lần, tránh làm rơi ra môi trường."
+  },
+  "Kinh_mat_gong_nhua": {
+    "ten": "Kính mắt",
+    "level": "TRUNG BÌNH",
+    "cssClass": "badge-tb",
+    "tip": "Bảo quản tốt và thay tròng khi cần để kéo dài thời gian sử dụng."
+  },
+ "Tap_giay_van_phong_pham": {
+    "ten": "Tập giấy văn phòng phẩm",
+    "level": "THẤP",
+    "cssClass": "badge-thap",
+    "tip": "Mỗi trang giấy tiết kiệm là một cây xanh được bảo vệ. Tận dụng các trang còn trống trong tập cũ,viết kín hai mặt. Gom giấy vụn để tái chế, hạn chế in ấn khi không cần thiết bạn nhé!"
+  },
+ "Hop_nhua_thuc_pham": {
+    "ten": "Hộp nhựa, vỏ hộp thực phẩm",
+    "level": "CAO",
+    "cssClass": "badge-cao",
+    "tip": "Rửa sạch sẽ sau khi dùng để sẵn sàng tái chế như làm chậu ươm cây, đựng đồ dùng nhỏ hoặc phân loại riêng vào thùng rác tái chế để giảm gánh nặng cho môi trường bạn nhé!"
+  },
+  "Bao_bi_nhua_mem_Ni_long_mong": {
+    "ten": "Túi ni-lông/ vỏ bánh snack/ màng bọc",
+    "level": "CAO",
+    "cssClass": "badge-cao",
+    "tip": "Mất hàng trăm năm để phân hủy và gần như không thể tái chế. Hãy chuyển sang dùng bọc vở bằng vải/giấy tái sử dụng, bọc thực phẩm bằng hộp thủy tinh và hạn chế ăn đồ đóng gói sẵn nhé. Nhớ gom gọn, thắt nút lại trước khi loại bỏ để tránh bay lung tung ra môi trường!"
+  },
+  "Hop_giay_bao_bi_phuc_hop": {
+    "ten": "Hộp giấy bao bì phức hợp",
+    "level": "TRUNG BÌNH",
+    "cssClass": "badge-tb",
+    "tip": "Mở rộng 4 góc hộp sữa, súc sạch bằng nước, phơi khô và ép dẹt lại. Gom lại thành từng lốc để chuyển đến các nhà máy tái chế vỏ hộp sữa."
+  },
+ "Chai_nhua_chua_san_pham_tieu_dung_hang_ngay": {
+    "ten": "Chai nhựa chứa sản phẩm tiêu dùng hằng ngày",
+    "level": "CAO",
+    "cssClass": "badge-cao",
+    "tip": "Các chai nhựa cứng này rất bền. Bạn có thể rửa sạch để tái sử dụng làm bình tưới nước, chậu cây nhỏ, hoặc cắt làm ống cắm bút trước khi nghĩ đến việc vứt bỏ."
+},
+};
+
+    let model = null;
+    let modelLoaded = false;
+    let cameraStream = null;
+
+    const video = document.getElementById('video-live');
+    const canvas = document.getElementById('capture-canvas');
+    const ctx = canvas.getContext('2d');
+    const resultText = document.getElementById('result-text');
+    const overlay = document.getElementById('loading-overlay');
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.style.display = 'block';
+      setTimeout(() => { toast.style.display = 'none'; }, 3000);
+    }
+
+    async function loadModel() {
+      if (modelLoaded) return true;
+      try {
+        model = await tmImage.load(MODEL_URL + "model.json", MODEL_URL + "metadata.json");
+        modelLoaded = true;
+        return true;
+      } catch (err) {
+        showToast("❌ Không tải được AI. Kiểm tra mạng!");
+        return false;
+      }
+    }
+
+    async function startCamera() {
+      console.log("Đang bật camera...");
+      if (cameraStream) stopCamera();
+      const constraints = { video: { facingMode: "environment" }, audio: false };
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia(constraints);
+        video.srcObject = cameraStream;
+        await video.play();
+        return true;
+      } catch (err) {
+        showToast("❌ Lỗi Camera: Hãy cấp quyền!");
+        return false;
+      }
+    }
+
+    function stopCamera() {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(track => track.stop());
+        cameraStream = null;
+      }
+      video.srcObject = null;
+    }
+
+    async function goToScan() {
+      console.log("goToScan chạy");
+      document.getElementById('home-screen').classList.remove('active');
+
+      // TẮT MÀN HÌNH KẾT QUẢ KHI QUÉT LẠI
+      document.getElementById('result-screen').classList.remove('active');
+
+      document.getElementById('scan-screen').classList.add('active');
+      resultText.style.display = 'none';
+      resultText.textContent = '';
+
+      showToast("⏳ Đang bật Camera...");
+      await Promise.all([startCamera(), loadModel()]);
+    }
+
+    function goHome() {
+      stopCamera();
+      resultText.style.display = 'none';
+      document.getElementById('scan-screen').classList.remove('active');
+      document.getElementById('result-screen').classList.remove('active');
+      document.getElementById('home-screen').classList.add('active');
+    }
+
+    async function predict() {
+      if (!modelLoaded) { showToast("⏳ AI chưa sẵn sàng!"); return; }
+      if (!cameraStream) { showToast("📷 Camera lỗi!"); return; }
+      video.pause();
+
+      // 1. Hiện giao diện đang tải (Loading Overlay)
+      overlay.style.display = 'flex';
+      resultText.style.display = 'none';
+
+      // Dùng setTimeout để trình duyệt kịp hiển thị loading trước khi chạy model nặng
+      setTimeout(async () => {
+        try {
+          // Chụp ảnh từ video
+          ctx.drawImage(video, 0, 0, 224, 224);
+          // Nhận diện
+          const predictions = await model.predict(canvas);
+          let best = predictions.reduce((a, b) => a.probability > b.probability ? a : b);
+
+          const info = ecoData[best.className];
+          const percent = (best.probability * 100).toFixed(1);
+          console.log("Tên:", best.className);
+          console.log("Probability:", best.probability);
+          console.log("Percent:", percent);
+
+          // 2. Tắt giao diện đang tải
+          overlay.style.display = 'none';
+
+          // 3. Hiển thị lên Màn hình kết quả mới
+          if (info) {
+            document.getElementById('res-name').textContent = info.ten;
+            document.getElementById('res-badge').textContent = `Carbon: ${info.level}`;
+           const resConfidenceElement = document.getElementById('res-confidence');
+            resConfidenceElement.textContent = `Độ chính xác AI: ${percent}%`;
+
+            // Đoạn code logic đổi màu theo độ chính xác:
+            if (parseFloat(percent) >= 70) {
+                resConfidenceElement.style.color = "#16a34a"; // Màu xanh lá khi độ chính xác cao
+            } else if (parseFloat(percent) >= 50) {
+                resConfidenceElement.style.color = "#d97706"; // Màu cam khi độ chính xác trung bình
+            } else {
+                resConfidenceElement.style.color = "#dc2626"; // Màu đỏ khi độ chính xác quá thấp
+            }
+            document.getElementById('res-badge').className = `res-badge ${info.cssClass}`;
+          
+            document.getElementById('res-tip').textContent = info.tip;
+            // === CHÈN THÊM ĐOẠN CODE LƯU LỊCH SỬ VÀO ĐÂY ===
+            const nay = new Date();
+            const ngayISO = nay.toISOString().split('T')[0];
+            const gioPhut = nay.toTimeString().split(' ')[0].substring(0, 5); // Lấy định dạng HH:MM
+            const userPhone = localStorage.getItem('current_user_phone');
+
+            // Khóa riêng theo SĐT
+            const keyLocalStorage = `eco_diary_${userPhone}_${ngayISO}`;
+
+            // Lấy dữ liệu cũ từ localStorage, nếu chưa có thì tạo mảng rỗng
+            let danhSachNhatKy = JSON.parse(localStorage.getItem(keyLocalStorage)) || [];
+            
+            // Thêm sản phẩm vừa quét vào đầu danh sách
+            danhSachNhatKy.unshift({
+              ten: info.ten,
+              level: info.level,
+              time: gioPhut
+            });
+
+  // Lưu ngược lại vào localStorage
+  localStorage.setItem(keyLocalStorage, JSON.stringify(danhSachNhatKy));
+
+  // Send entry to Google Sheet
+  if (userPhone) {
+    apiPost({ action: "addDiary", phone: userPhone, date: ngayISO, ten: info.ten, level: info.level, time: gioPhut });
+  }
+  // ===============================================
+          } else {
+            document.getElementById('res-name').textContent = best.className;
+            document.getElementById('res-badge').textContent = 'Carbon: ĐANG CẬP NHẬT';
+            document.getElementById('res-badge').className = 'res-badge badge-tb';
+            document.getElementById('res-indicator').style.left = percent + "%";
+            document.getElementById('res-tip').textContent = "Sản phẩm chưa có trong cơ sở dữ liệu.";
+          }
+
+          // Chuyển từ màn hình quét sang màn hình kết quả
+          document.getElementById('scan-screen').classList.remove('active');
+          document.getElementById('result-screen').classList.add('active');
+
+        } catch (error) {
+          overlay.style.display = 'none';
+          console.error("Scan error:", error);
+          showToast("❌ Lỗi: " + (error && error.message ? error.message : error));
+        }
+      }, 500); // 800ms là thời gian cố tình delay để người dùng nhìn thấy vòng quay loading
+    }
+      window.addEventListener("load", async () => {
+    await goToScan();
+});
+  </script>
+
+</body>
+
+</html>
